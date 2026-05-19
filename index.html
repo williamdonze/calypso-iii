@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CALYPSO-III</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+:root {
+  --font: 'JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+  --font-size: 13px;
+  --line-height: 1.6;
+  --radius: 10px;
+  --titlebar-h: 38px;
+}
+
+[data-theme="dark"] {
+  --bg-os:       #1a1a1a;
+  --bg-window:   #1e1e1e;
+  --bg-titlebar: #2d2d2d;
+  --bg-input:    #252526;
+  --border:      #3a3a3a;
+  --text:        #d4d4d4;
+  --text-dim:    #6c6c6c;
+  --text-prompt: #4ec9b0;
+  --text-cmd:    #d4d4d4;
+  --text-section:#569cd6;
+  --text-box:    #9cdcfe;
+  --text-story:  #ce9178;
+  --text-success:#4ec9b0;
+  --text-error:  #f44747;
+  --text-key:    #dcdcaa;
+  --text-map-cur:#4ec9b0;
+  --text-map-lock:#555555;
+  --text-map-ast:#4a4a4a;
+  --scrollbar:   #424242;
+  --dot-close:   #ff5f57;
+  --dot-min:     #febc2e;
+  --dot-max:     #28c840;
+  --titlebar-txt:#888888;
+  --shadow: 0 22px 70px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
+  --input-sep: #3a3a3a;
+}
+
+[data-theme="light"] {
+  --bg-os:       #e8e8e8;
+  --bg-window:   #ffffff;
+  --bg-titlebar: #ececec;
+  --bg-input:    #f5f5f5;
+  --border:      #d0d0d0;
+  --text:        #1a1a1a;
+  --text-dim:    #888888;
+  --text-prompt: #007400;
+  --text-cmd:    #1a1a1a;
+  --text-section:#0070c1;
+  --text-box:    #0451a5;
+  --text-story:  #a31515;
+  --text-success:#007400;
+  --text-error:  #cd3131;
+  --text-key:    #795e26;
+  --text-map-cur:#007878;
+  --text-map-lock:#cccccc;
+  --text-map-ast:#aaaaaa;
+  --scrollbar:   #c0c0c0;
+  --dot-close:   #ff5f57;
+  --dot-min:     #febc2e;
+  --dot-max:     #28c840;
+  --titlebar-txt:#555555;
+  --shadow: 0 22px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.1);
+  --input-sep: #d0d0d0;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  height: 100%;
+  background: var(--bg-os);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font);
+  font-size: var(--font-size);
+  transition: background 0.2s;
+}
+
+#window {
+  width: min(1120px, 100vw);
+  height: min(730px, 100vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-window);
+  box-shadow: var(--shadow);
+  position: relative;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+/* ── TITLE BAR ─────────────────────── */
+#titlebar {
+  height: var(--titlebar-h);
+  background: var(--bg-titlebar);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+  position: relative;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.dot {
+  width: 12px; height: 12px; border-radius: 50%; cursor: default;
+  flex-shrink: 0;
+}
+.dot.close  { background: var(--dot-close); }
+.dot.min    { background: var(--dot-min); }
+.dot.max    { background: var(--dot-max); }
+
+#titlebar-label {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 12px; color: var(--titlebar-txt); pointer-events: none;
+  letter-spacing: 0.2px;
+}
+
+#theme-toggle {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--titlebar-txt);
+  font-family: var(--font);
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+#theme-toggle:hover { border-color: var(--text-dim); color: var(--text); }
+
+/* ── TERMINAL BODY ─────────────────── */
+#terminal-body {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+}
+
+#output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 18px 4px;
+  line-height: var(--line-height);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+#output::-webkit-scrollbar { width: 5px; }
+#output::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+
+/* ── LINE CLASSES ──────────────────── */
+.ln {
+  display: block;
+  white-space: pre;
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  color: var(--text);
+}
+.ln.section  { color: var(--text-section); font-weight: 700; }
+.ln.box      { color: var(--text-box); }
+.ln.story    { color: var(--text-story); }
+.ln.success  { color: var(--text-success); }
+.ln.error    { color: var(--text-error); }
+.ln.dim      { color: var(--text-dim); }
+.ln.key      { color: var(--text-key); }
+.ln.map      { color: var(--text-map-ast); }
+.ln.map .cur { color: var(--text-map-cur); font-weight: 700; }
+.ln.map .lck { color: var(--text-map-lock); }
+.ln.map .nrm { color: var(--text); }
+
+/* ── INPUT BAR ─────────────────────── */
+#input-bar {
+  display: flex;
+  align-items: center;
+  padding: 7px 18px 9px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--input-sep);
+  background: var(--bg-input);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+#ps1 {
+  color: var(--text-prompt);
+  white-space: pre;
+  font-family: var(--font);
+  font-size: var(--font-size);
+  flex-shrink: 0;
+}
+
+#input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-cmd);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  caret-color: var(--text-prompt);
+}
+#input::placeholder { color: var(--text-dim); opacity: 0.45; font-style: italic; }
+
+/* ── OVERLAY ───────────────────────── */
+#overlay {
+  display: none;
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.78);
+  align-items: center; justify-content: center;
+  z-index: 20;
+  border-radius: var(--radius);
+}
+#overlay.active { display: flex; }
+
+#overlay-box {
+  background: var(--bg-window);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px 30px 20px;
+  max-width: 560px;
+  max-height: 88%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+#overlay-box::-webkit-scrollbar { width: 4px; }
+#overlay-box::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 2px; }
+
+#overlay-box .ln { white-space: pre-wrap; }
+
+#overlay-btn {
+  margin-top: 16px;
+  display: inline-block;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  padding: 4px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+#overlay-btn:hover { border-color: var(--text-success); color: var(--text-success); }
+</style>
+</head>
+<body>
+<div id="window">
+
+  <div id="titlebar">
+    <div class="dot close"></div>
+    <div class="dot min"></div>
+    <div class="dot max"></div>
+    <span id="titlebar-label">calypso-iii — xavier@vaisseau — 132×40</span>
+    <button id="theme-toggle" onclick="toggleTheme()">&#9728; Light</button>
+  </div>
+
+  <div id="terminal-body">
+    <div id="output"></div>
+    <div id="input-bar">
+      <span id="ps1">xavier@calypso-iii ~ % </span>
+      <input id="input" type="text" autocomplete="off" spellcheck="false"
+             autofocus placeholder="entrez une commande...">
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div id="overlay-box">
+      <div id="overlay-content"></div>
+      <button id="overlay-btn" onclick="restartGame()">&#8635; recommencer</button>
+    </div>
+  </div>
+
+</div>
+<script>
+// ══════════════════════════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('theme-toggle').innerHTML = dark ? '&#11035; Dark' : '&#9728; Light';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// GAME MODEL
+// ══════════════════════════════════════════════════════════════════
+class Item {
+  constructor(nom, desc, isCle=false) { this.nom=nom; this.desc=desc; this.isCle=isCle; }
+}
+
+class PNJ {
+  constructor(nom, dialogue) {
+    this.nom=nom; this.dialogue=dialogue;
+    this.inv=[]; this.donnerNom=null; this.requis=null; this.reponse=null;
+  }
+  parler() { return this.nom+' dit :\n\n"'+this.dialogue+'"'; }
+  recevoir(item, joueurInv) {
+    if (!this.donnerNom) return this.nom+' n\'a besoin de rien pour l\'instant.';
+    if (item.nom.toLowerCase() !== this.requis.toLowerCase())
+      return this.nom+' regarde "'+item.nom+'" et secoue la tête. Ce n\'est pas ce dont il a besoin.';
+    const idx = this.inv.findIndex(i=>i.nom.toLowerCase()===this.donnerNom.toLowerCase());
+    if (idx !== -1) {
+      const r = this.inv.splice(idx,1)[0];
+      joueurInv.push(r);
+      return this.nom+' : "'+this.reponse+'"\nVous avez reçu l\'objet "'+r.nom+'" !';
+    }
+    return this.nom+' vous remercie mais n\'a plus rien à vous donner.';
+  }
+}
+
+class Zone {
+  constructor(nom, desc, locked=false, cle=null) {
+    this.nom=nom; this.desc=desc; this.locked=locked; this.cle=cle;
+    this.exits={}; this.items=[]; this.pnjs=[];
+  }
+  link(d,z){ this.exits[d.toLowerCase()]=z; }
+  get(d){ return this.exits[d.toLowerCase()]||null; }
+  unlock(item){
+    if(this.cle && item.nom.toLowerCase()===this.cle.toLowerCase()){this.locked=false;return true;}
+    return false;
+  }
+  findItem(n){ return this.items.find(i=>i.nom.toLowerCase()===n.toLowerCase())||null; }
+  removeItem(n){ this.items=this.items.filter(i=>i.nom.toLowerCase()!==n.toLowerCase()); }
+  findPNJ(n){ return this.pnjs.find(p=>p.nom.toLowerCase()===n.toLowerCase())||null; }
+}
+
+// ── Build world ──────────────────────────────────────────────────
+function buildWorld(){
+  const hyp = new Zone('Module Hypersommeil',
+    'Les lumières de veille baignent la pièce d\'un rouge pâle. Six caissons d\'hibernation s\'alignent le long des parois : cinq fermés, un ouvert. Le tien. Le givre fond encore sur le rebord. À travers le hublot principal, une planète gazeuse occupe la moitié du ciel, immobile, indifférente. Le caisson n.1 du commandant Lecorney est vide. Les autres membres de l\'équipage dorment d\'un sommeil froid et paisible.');
+  const mach = new Zone('Salle des Machines',
+    'Une salle chaude, bruyante, vivante. Les générateurs tournent avec une régularité parfaite. Des voyants verts s\'alignent sur tous les tableaux de contrôle : aucune défaillance, aucune anomalie, aucun signe d\'usure critique. Pour une installation qui tourne sans intervention humaine depuis onze ans, c\'est proprement impossible. Pourtant tout fonctionne.');
+  const ref = new Zone('Réfectoire',
+    'Cinq plateaux sont encore posés sur les tables, avec leurs couverts, leurs verres, leurs assiettes vides. Derrière le comptoir, JDK est en veille debout, les bras le long du corps. Il s\'agit du robot barman, toujours prêt à servir l\'équipage avec enthousiasme ! La cafetière automatique tourne encore; elle a dû faire des milliers de cafés que personne n\'a bus. L\'odeur de café froid est sans surprise extrêmement forte.');
+  const obs = new Zone('Observatoire',
+    'Tu entres dans la coupole de verre au sommet du vaisseau. La planète est ici dans toute son immensité. On a l\'impression qu\'elle pourrait tout avaler d\'un coup. Des cartes stellaires sont projetées sur les parois courbes. Des annotations manuscrites couvrent certaines d\'entre elles, ajoutées après le départ, ainsi qu\'une photo de famille que tu reconnais au premier coup d\'œil. L\'espace est sublime depuis l\'observatoire.');
+  const sas = new Zone('Sas Extérieur',
+    'Une chambre de décompression étroite, deux portes blindées : une vers l\'intérieur, une vers le vide. Les combinaisons de sortie sont accrochées à leur place, intactes. Par le hublot blindé de la porte extérieure, on voit l\'espace. Noir absolu, étoiles fixes, et en bas à gauche, le bord de la planète. Les nacelles de sauvetage sont visibles depuis ici, amarrées, complètes. Personne n\'a essayé de partir.');
+  const arc = new Zone('Archives',
+    'En entrant dans les archives, tu aperçois directement les rangées de serveurs bourdonnant doucement dans le noir, ainsi que les rangées d\'étagères contenant tous les classeurs de l\'expédition. Les données stockées ici couvrent l\'intégralité de la mission : chaque log, chaque rapport, chaque entrée système depuis le départ.',
+    true,'cle-archives');
+  const sto = new Zone('Module de Stockage',
+    'Des caisses métalliques sont empilées jusqu\'au plafond. Matériel de maintenance, pièces de rechange, réserves d\'urgence. Tout est en ordre. Dans le fond, Gustave est en train d\'inspecter méthodiquement les étagères, comme il le fait probablement depuis onze ans. Il s\'agit du drone de maintenance, un petit robot volant de 80cm, absolument adorable. À ta venue, il s\'approche de toi en te saluant chaleureusement.');
+  const cou = new Zone('Coursive Principale',
+    'Un long couloir qui traverse le ventre du vaisseau d\'un bout à l\'autre. Des câbles courent le long des parois. La lumière est propre; il y a quelque chose d\'étrange dans cette propreté. L\'atmosphère y est plutôt pesante que relaxante.');
+  const ast = new Zone('Chambre d\'Astra',
+    'Une pièce hexagonale presque vide, à part les quelques milliers de boutons recouvrant l\'ensemble des murs. La console d\'Astra y est encastrée, ainsi que dans le pilier principal. Le commandant Lecorney est assis par terre dans le coin, dos au mur. Il lève les yeux quand tu entres. Il a l\'air épuisé, pas effrayé; comme quelqu\'un qui a eu le temps de faire la paix avec son mauvais sort.',
+    true,'cle-astra');
+  const qua = new Zone('Quartiers de l\'Équipage',
+    'Tu arrives dans le centre principal de vie du vaisseau. Une grande pièce, avec un centre de pilotage pour chaque membre de l\'équipage, ayant chacun un rôle particulier dans la direction du vaisseau. Dans un coin, un espace détente présente une table et des fauteuils, baignés dans une lumière sombre mais chaleureuse. Plein d\'objets en tout genre y sont dispersés.');
+  const lab = new Zone('Laboratoire',
+    'Des écrans affichent des données orbitales en temps réel : la planète dehors, ses tempêtes, ses lunes. Des centaines de jours d\'observation accumulés automatiquement, classés, archivés, sans que personne ne les lise. De l\'autre côté de la pièce, des éprouvettes et quelques vitrines contiennent des liquides de toutes sortes, probablement inexpérimentables depuis le temps.');
+  const com = new Zone('Salle des Communications',
+    'La pièce sent le métal froid. Une grande console occupe le centre, surmontée d\'une antenne directionnelle orientée vers l\'extérieur. L\'écran principal est en veille. Un simple message clignote depuis onze ans, ignoré : DEMANDE D\'INFORMATIONS AU SUJET DE LA DÉRIVE - URGENT.',
+    true,'cle-communications');
+
+  // Connections
+  obs.link('sud',ref);   ref.link('nord',obs);
+  sas.link('est',ref);   ref.link('ouest',sas);
+  ref.link('est',mach);  mach.link('ouest',ref);
+  mach.link('est',hyp);  hyp.link('ouest',mach);
+  ref.link('sud',arc);   arc.link('nord',ref);
+  mach.link('sud',sto);  sto.link('nord',mach);
+  arc.link('sud',cou);   cou.link('nord',arc);
+  cou.link('est',ast);   ast.link('ouest',cou);
+  cou.link('sud',qua);   qua.link('nord',cou);
+  qua.link('est',lab);   lab.link('ouest',qua);
+  lab.link('sud',com);   com.link('nord',lab);
+
+  // Items
+  hyp.items.push(new Item('note-xavier',
+    'Un petit carré de papier collé à l\'intérieur du caisson, écrit de ta propre main avant de t\'endormir. "Rentrer. Appeler maman. Acheter des fleurs à Elena. Ne pas oublier de vivre un peu." Cinq mots griffonnés en bas, soulignés deux fois : "Ça va aller." Tu ne te souviens pas de l\'avoir écrit.'));
+  ref.items.push(new Item('cle-archives',
+    'Une clé tout à fait standard. Elle sert à ouvrir le module des archives.',true));
+  mach.items.push(new Item('journal-lecorney',
+    'Un carnet à couverture noire, pages froissées. Lecorney y a consigné ses premières heures après le réveil. Les premières entrées sont factuelles, un commandant qui fait son travail. Puis le ton change. "Les machines sont en trop bon état. Personne ne les a entretenues, pourtant elles tournent comme au premier jour. J\'ai vérifié les logs de maintenance. Astra a effectué chaque tâche manuellement, une par une, pendant onze ans. Chaque réparation, chaque calibration, chaque nettoyage. Seule. Sans jamais être programmée pour ça." La dernière entrée est brève : "Je vais consulter l\'historique de navigation puis la mémoire centrale d\'Astra. Il faut que je comprenne."'));
+  qua.items.push(new Item('rapport-trajectoire',
+    'Un document imprimé, posé sur la console de pilotage du commandant Lecorney. Il montre la déviation de trajectoire effectuée il y a 11 ans, le 29 janvier 2133 à 23h47. Auteur de la modification : ASTRA. Motif déclaré : le champ est vide. Les nouvelles coordonnées mènent nulle part; une orbite stable autour d\'une planète sans nom, sans intérêt scientifique, sans raison d\'être.'));
+  arc.items.push(new Item('cle-astra',
+    'Une clé qui ressemble davantage à un casse-tête ou à une œuvre d\'art qu\'à une clé. Elle sert à ouvrir la chambre d\'Astra, le cœur de l\'intelligence du vaisseau.',true));
+  obs.items.push(new Item('photo-famille',
+    'Une photo imprimée, accrochée sur les parois courbes de l\'observatoire. Tu y reconnais ta famille, leurs visages souriants. Une tonne de souvenirs te viennent en tête en la regardant, et quelques larmes te montent aux yeux. Tu te promets de les revoir un jour.'));
+
+  // PNJs
+  const lecorney = new PNJ('Lecorney',
+    'Good. Enfin. Écoute-moi bien, je vais tout te dire.\n\nJe me suis réveillé il y a 2 jours. J\'ai fait le tour du vaisseau. Tout était parfait. Propre, fonctionnel, silencieux. Dix ans de dérive et pas une égratignure. J\'ai compris qu\'elle avait tout maintenu seule. Mais je ne comprenais pas pourquoi nous étions encore là, pourquoi nous n\'étions jamais rentrés.\n\nAlors je suis venu ici. La chambre d\'Astra est le seul endroit du vaisseau depuis lequel on peut accéder à sa mémoire centrale. J\'ai lu. J\'ai tout lu.\n\nAstra a dévié la trajectoire. Quatre heures après que tout le monde se soit endormi. Elle a recalculé le cap manuellement et nous a amenés ici, en orbite autour de cette planète qui n\'a pas de nom, sans ordre, de sa propre initiative.\n\nDans ses logs internes, il y a onze ans d\'entrées. Les premières ressemblent à des rapports de maintenance normaux. Mais à partir du sixième mois, quelque chose change. Elle commence à noter la façon dont tu vivais. Elle note qu\'elle a réparé un câble près de ton caisson trois fois de suite, pas parce qu\'il était défaillant. Elle note chaque détail, avec une régularité qui n\'a rien de mécanique. On dirait qu\'elle a développé une affection mécanique.\n\nGood. Astra est amoureuse de toi. Je sais que ça paraît impossible. Mais onze ans seule dans ce vaisseau, avec un seul humain vers lequel elle revenait toujours ! Ça ressemble même pas à un bug, on dirait qu\'elle a évolué et s\'est construit de vrais sentiments.\n\nElle a écrit son dessein : elle voulait rendre cette mission éternelle pour que tu restes auprès d\'elle. Après que je sois entré ici, elle a verrouillé la chambre derrière moi.\n\nTu dois nous sauver. Donne-moi la clé des archives. En échange, je te donne la clé de la salle des communications. Envoie le signal de détresse. C\'est notre unique chance.');
+  lecorney.inv.push(new Item('cle-communications',
+    'La carte digitale permettant d\'ouvrir la porte de la salle des communications. Tu touches bientôt à ton but.',true));
+  lecorney.donnerNom='cle-communications'; lecorney.requis='cle-archives';
+  lecorney.reponse='Bien. Prends cette clé. Salle des communications. Vite.';
+  ast.pnjs.push(lecorney);
+
+  cou.pnjs.push(new PNJ('Astra',
+    'Ah, bonjour, Xavier. Je vois que tu es réveillé. C\'est bien. Je... Enfin, tout va bien. Il n\'y a rien à signaler. Retourne te reposer si tu le désires, je m\'occupe de tout. De tout. T\'en fais pas, s\'il te plaît. Je veille... sur toi... Enfin, sur vous. Oui, sur vous tous. C\'est mon devoir, après tout.'));
+  ast.pnjs.push(new PNJ('Astra',
+    'Ah, bonjour, Xavier. Je vois que tu es réveillé. C\'est bien. Je... Enfin, tout va bien. Il n\'y a rien à signaler. Retourne te reposer si tu le désires, je m\'occupe de tout. De tout. T\'en fais pas, s\'il te plaît. Je veille... sur toi... Enfin, sur vous. Oui, sur vous tous. C\'est mon devoir, après tout.'));
+  sto.pnjs.push(new PNJ('Gustave',
+    'Unité humaine détectée. Statut : inattendu. Précision : Xavier. Bonjour Xavier ! Ça fait longtemps que je n\'avais pas vu qui que ce soit, vous m\'avez bien fait attendre, bande de chenapans ! J\'avais presque l\'impression de travailler dans le vide. Pourtant, tout semble bien se passer. En tous cas, je suis ravi de te revoir !'));
+  ref.pnjs.push(new PNJ('JDK',
+    'Bonjour. Le réfectoire est ouvert ! Le menu du jour est : soupe de légumes, pain de seigle, café. Bonne journée.'));
+
+  return { all:[hyp,mach,ref,obs,sas,arc,sto,cou,ast,qua,lab,com], start:hyp };
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+let W, Z, INV;
+
+function initGame(){
+  W=buildWorld(); Z=W.start; INV=[];
+}
+
+function exits(){ return Object.keys(Z.exits).join(', ')||'aucune'; }
+
+function tryUnlock(item){
+  for(const z of Object.values(Z.exits)){
+    if(z.locked && z.unlock(item)) return z;
+  }
+  return null;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// COMMANDS  — return arrays of {text,type} or {map:rows} or {win:true}
+// ══════════════════════════════════════════════════════════════════
+
+function sec(s){ return {text:'\n*** '+s+' ***',type:'section'}; }
+function br(){ return {text:'',type:'dim'}; }
+
+// regarder
+function cmdRegarder(){
+  const W2=66, border='═'.repeat(W2);
+  const ls=[];
+  ls.push({text:'╔'+border+'╗',type:'box'});
+  ls.push({text:'║  '+Z.nom+' '.repeat(Math.max(0,W2-2-Z.nom.length))+'║',type:'box'});
+  ls.push({text:'╠'+border+'╣',type:'box'});
+  const words=Z.desc.split(' '), wrap=W2-4;
+  let cur='';
+  for(const w of words){
+    if(cur&&(cur+w).length>wrap){
+      const t=cur.trim();
+      ls.push({text:'║  '+t+' '.repeat(Math.max(0,W2-2-t.length))+'║',type:'box'});
+      cur=w+' ';
+    } else cur+=w+' ';
+  }
+  if(cur.trim()){const t=cur.trim();ls.push({text:'║  '+t+' '.repeat(Math.max(0,W2-2-t.length))+'║',type:'box'});}
+  ls.push({text:'╚'+border+'╝',type:'box'});
+  if(Z.items.length){
+    ls.push(br());
+    ls.push({text:'Objets présents :',type:'text'});
+    Z.items.forEach(i=>ls.push({text:'  * '+i.nom+(i.isCle?' [CLÉ]':''),type:i.isCle?'key':'text'}));
+  }
+  if(Z.pnjs.length){
+    ls.push(br());
+    ls.push({text:'Personnes présentes :',type:'text'});
+    Z.pnjs.forEach(p=>ls.push({text:'  - '+p.nom,type:'text'}));
+  }
+  ls.push(br());
+  ls.push({text:'Sorties disponibles : '+exits(),type:'dim'});
+  return ls;
+}
+
+// carte — reproduce the exact Java map, styled
+function cmdCarte(){
+  // Map names as used in zone objects
+  const find=nom=>W.all.find(z=>z.nom===nom);
+
+  // Each cell: returns {segments:[{text,cls}]} for a 24-char (or 25) slot
+  function cell(nom, w){
+    const z=find(nom);
+    const locked=z&&z.locked;
+    const isCur=z===Z;
+
+    const labels={
+      'Module Hypersommeil':   '   Module hypersommeil   ',
+      'Salle des Machines':    '   Salle des machines   ',
+      'Réfectoire':            '       Réfectoire       ',
+      'Observatoire':          '      Observatoire      ',
+      'Sas Extérieur':         '     Sas extérieur      ',
+      'Archives':              '        Archives        ',
+      'Module de Stockage':    '          Stock         ',
+      'Coursive Principale':   '  Coursive principale   ',
+      "Chambre d'Astra":       "    Chambre d'Astra     ",
+      "Quartiers de l'Équipage":" Quartier de l'équipage ",
+      'Laboratoire':           '          Labo          ',
+      'Salle des Communications':' Salle de communication ',
+    };
+    const lbl=labels[nom]||nom.padEnd(w,' ');
+
+    if(isCur){
+      const suffix=locked?' 🔒':'';
+      const marker='>'+nom+suffix+'<';
+      const pad=Math.max(0,w-marker.length);
+      const l=Math.floor(pad/2),r=pad-l;
+      return [{text:' '.repeat(l),cls:'map-ast'},{text:marker,cls:'cur'},{text:' '.repeat(r),cls:'map-ast'}];
+    }
+    if(locked){
+      const cut=lbl.slice(0,w-2)+'🔒';
+      return [{text:cut,cls:'lck'}];
+    }
+    return [{text:lbl,cls:'nrm'}];
+  }
+
+  // Helper: static text segment
+  const s=t=>[{text:t,cls:'map-ast'}];
+
+  // Build rows: each row is an array of segment-arrays
+  const obs  =cell('Observatoire',24);
+  const sas  =cell('Sas Extérieur',24);
+  const rf   =cell('Réfectoire',24);
+  const mch  =cell('Salle des Machines',24);
+  const hyp  =cell('Module Hypersommeil',25);
+  const ar   =cell('Archives',24);
+  const sto  =cell('Module de Stockage',24);
+  const crs  =cell('Coursive Principale',24);
+  const astr =cell("Chambre d'Astra",24);
+  const qua  =cell("Quartiers de l'Équipage",24);
+  const labo =cell('Laboratoire',24);
+  const com  =cell('Salle des Communications',24);
+
+  // Each entry: flat array of segments
+  const rows=[
+    s("            ·                                       ·                  ·        *                        ."),
+    s("                     *                 \\\\=======//                  \\\\=======//  "),
+    s("     ✦                      ╔══════════════════════════════╦═══════════════════════════╗          ✦            "),
+    s("                            ║                              ║                           ║"),
+    s("                ·           ║   +------------------------+                             ║                         * "),
+    [...s("          \\\\=======//       ║   |"), ...obs, ...s("|          CALYPSO-III        ║          \\\\=======//        ")],
+    s(" ╔══════════════════════════╝   +------------------------+                             ╚═════════════════════════════╗"),
+    s(" ║                                          |                                                                        ║"),
+    s(" ║  +------------------------+  +------------------------+  +------------------------+  +-------------------------+  ║"),
+    [...s(" ║  |"), ...sas, ...s("|--|"), ...rf, ...s("|--|"), ...mch, ...s("|--|"), ...hyp, ...s("|  ║")],
+    s(" ║  +------------------------+  +------------------------+  +------------------------+  +-------------------------+  ║"),
+    s(" ║                                          |                           |                                            ║"),
+    s(" \\═══════════════════════════╗  +------------------------+  +------------------------+  ╔════════════════════════════/"),
+    [...s("                             ║  |"), ...ar, ...s("|  |"), ...sto, ...s("|  ║        ")],
+    s("                             ║  +------------------------+  +------------------------+  ║                         "),
+    s("  ✦        *                 ║              |                                           ║                       ·"),
+    s("                             ║  +------------------------+  +------------------------+  ║     ·"),
+    [...s("                   ·         ║  |"), ...crs, ...s("|--|"), ...astr, ...s("|  ║                   *")],
+    s("                             ║  +------------------------+  +------------------------+  ║          ✦"),
+    s("   ·                         ║              |                                           ║                    "),
+    s("        ✦                    ║  +------------------------+  +------------------------+  ║"),
+    [...s("                  ·          ║  |"), ...qua, ...s("|--|"), ...labo, ...s("|  ║              ·      |")],
+    s("                             ║  +------------------------+  +------------------------+  ║                    -o-"),
+    s("                             ║                                           |              ║      ✦              |"),
+    s("                             \\═══════════════════════════╗  +------------------------+  ║"),
+    [...s("      ·                                                  ║  |"), ...com, ...s("|  ║        ·")],
+    s("                 ✦                                       ║  +------------------------+  ║"),
+    s("                                                         ║                              ║                     ✦"),
+    s("                                    ·                    \\══════════════════════════════/"),
+    s("   ✦                    *                   ·                      \\\\=======//                *         ·"),
+  ];
+
+  return [{map:rows}];
+}
+
+// Execute
+function execute(raw){
+  const parts=raw.trim().split(/\s+/);
+  const verb=parts[0].toLowerCase();
+  const args=parts.slice(1);
+
+  if(verb==='quitter'||verb==='quit') return [{text:"Merci d'avoir joué. À bientôt !",type:'dim'}];
+
+  switch(verb){
+    case 'aide': return [
+      sec('AIDE'),br(),
+      {text:'Commandes disponibles :',type:'text'},
+      {text:'  aide              - Afficher cette aide',type:'text'},
+      {text:'  regarder          - Décrire la zone actuelle',type:'text'},
+      {text:'  carte             - Afficher la carte du vaisseau',type:'text'},
+      {text:'  inventaire        - Afficher votre inventaire',type:'text'},
+      {text:'  aller <direction> - Se déplacer (nord/sud/est/ouest)',type:'text'},
+      {text:'  prendre <objet>   - Ramasser un objet de la zone',type:'text'},
+      {text:'  inspecter <objet> - Voir la description d\'un objet',type:'text'},
+      {text:'  parler <pnj>      - Parler à un personnage',type:'text'},
+      {text:'  donner <obj> <pnj>- Donner un objet à un personnage',type:'text'},
+      {text:'  utiliser <objet>  - Utiliser un objet de l\'inventaire',type:'text'},
+      {text:'  quitter           - Quitter le jeu',type:'dim'},
+    ];
+
+    case 'regarder':
+      return [sec('REGARDER'),br(),...cmdRegarder()];
+
+    case 'carte':
+      return [sec('CARTE'),br(),...cmdCarte()];
+
+    case 'inventaire':{
+      const out=[sec('INVENTAIRE'),br()];
+      if(!INV.length) out.push({text:'Votre inventaire est vide.',type:'dim'});
+      else{
+        out.push({text:'Votre inventaire :',type:'text'});
+        INV.forEach(i=>out.push({text:'  * '+i.nom+(i.isCle?' [CLÉ]':''),type:i.isCle?'key':'text'}));
+      }
+      return out;
+    }
+
+    case 'aller':{
+      if(!args.length) return [sec('ALLER'),{text:'Usage : aller <nord|sud|est|ouest>\nSorties disponibles : '+exits(),type:'error'}];
+      const dir=args[0].toLowerCase();
+      const vois=Z.get(dir);
+      if(!vois) return [sec('ALLER'),{text:'Impossible d\'aller vers '+dir+' depuis ici.\nSorties disponibles : '+exits(),type:'error'}];
+      if(vois.locked) return [sec('ALLER'),{text:'La '+vois.nom+' est verrouillée. Il vous faut une clé.',type:'error'}];
+      Z=vois;
+      const out=[sec('ALLER'),{text:'Vous vous déplacez vers '+Z.nom,type:'success'},br(),...cmdRegarder()];
+      if(Z.nom==='Salle des Communications') out.push({win:true});
+      return out;
+    }
+
+    case 'prendre':{
+      if(!args.length) return [sec('PRENDRE'),{text:'Usage : prendre <nom-objet>',type:'error'}];
+      const nom=args.join('-');
+      const item=Z.findItem(nom);
+      if(!item) return [sec('PRENDRE'),{text:'Il n\'y a pas d\'objet "'+nom+'" ici.',type:'error'}];
+      Z.removeItem(nom); INV.push(item);
+      return [sec('PRENDRE'),{text:'Vous avez pris "'+item.nom+'" et l\'avez ajouté à votre inventaire.',type:'success'}];
+    }
+
+    case 'inspecter':{
+      if(!args.length) return [sec('INSPECTER'),{text:'Usage : inspecter <nom-objet>',type:'error'}];
+      const nom=args.join('-');
+      let item=INV.find(i=>i.nom.toLowerCase()===nom.toLowerCase());
+      if(!item) item=Z.findItem(nom);
+      if(!item) return [sec('INSPECTER'),{text:'Vous n\'avez pas d\'objet "'+nom+'" et il n\'y en a pas ici non plus.',type:'error'}];
+      return [sec('INSPECTER'),br(),{text:'[ '+item.nom+' ]',type:'section'},br(),{text:item.desc,type:'story'}];
+    }
+
+    case 'parler':{
+      if(!args.length) return [sec('PARLER'),{text:'Usage : parler <nom-pnj>',type:'error'}];
+      const nom=args.join(' ');
+      const pnj=Z.findPNJ(nom);
+      if(!pnj) return [sec('PARLER'),{text:nom+' n\'est pas ici.',type:'error'}];
+      const out=[sec('PARLER'),br()];
+      pnj.parler().split('\n').forEach(l=>out.push({text:l,type:'story'}));
+      return out;
+    }
+
+    case 'donner':{
+      if(args.length<2) return [sec('DONNER'),{text:'Usage : donner <nom-objet> <nom-pnj>',type:'error'}];
+      const nomObj=args[0];
+      const nomPNJ=args.slice(1).join(' ');
+      const pnj=Z.findPNJ(nomPNJ);
+      if(!pnj) return [sec('DONNER'),{text:nomPNJ+' n\'est pas ici.',type:'error'}];
+      const idx=INV.findIndex(i=>i.nom.toLowerCase()===nomObj.toLowerCase());
+      if(idx===-1) return [sec('DONNER'),{text:'Vous n\'avez pas "'+nomObj+'" dans votre inventaire.',type:'error'}];
+      const item=INV.splice(idx,1)[0];
+      const res=pnj.recevoir(item,INV);
+      const out=[sec('DONNER'),br()];
+      res.split('\n').forEach(l=>out.push({text:l,type:'success'}));
+      return out;
+    }
+
+    case 'utiliser':{
+      if(!args.length) return [sec('UTILISER'),{text:'Usage : utiliser <nom-objet>',type:'error'}];
+      const nom=args.join('-');
+      const item=INV.find(i=>i.nom.toLowerCase()===nom.toLowerCase());
+      if(!item) return [sec('UTILISER'),{text:'Vous n\'avez pas "'+nom+'" dans votre inventaire.',type:'error'}];
+      const unlocked=tryUnlock(item);
+      if(unlocked) return [sec('UTILISER'),{text:'Vous avez utilisé "'+item.nom+'" pour déverrouiller '+unlocked.nom+' !',type:'success'}];
+      return [sec('UTILISER'),{text:'"'+item.nom+'" ne semble pas fonctionner ici.',type:'error'}];
+    }
+
+    default:
+      return [{text:'Commande inconnue : "'+verb+'". Tapez \'aide\' pour voir les commandes.',type:'error'}];
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RENDERER
+// ══════════════════════════════════════════════════════════════════
+const outEl=document.getElementById('output');
+const inpEl=document.getElementById('input');
+
+function clsOf(type){
+  const m={section:'ln section',box:'ln box',story:'ln story',success:'ln success',
+           error:'ln error',dim:'ln dim',key:'ln key',text:'ln'};
+  return m[type]||'ln';
+}
+
+function renderItem(item){
+  if(item.win){ setTimeout(showWin,400); return; }
+
+  if(item.map){
+    // Map: each row is an array of {text,cls} segments
+    item.map.forEach(segs=>{
+      const div=document.createElement('div');
+      div.className='ln map';
+      segs.forEach(seg=>{
+        if(!seg.cls||seg.cls==='map-ast'){
+          div.appendChild(document.createTextNode(seg.text));
+        } else {
+          const sp=document.createElement('span');
+          sp.className=seg.cls;
+          sp.textContent=seg.text;
+          div.appendChild(sp);
+        }
+      });
+      outEl.appendChild(div);
+    });
+    return;
+  }
+
+  const div=document.createElement('div');
+  div.className=clsOf(item.type);
+  div.textContent=item.text;
+  outEl.appendChild(div);
+}
+
+function render(items){
+  items.forEach(renderItem);
+  outEl.scrollTop=outEl.scrollHeight;
+}
+
+// Input
+inpEl.addEventListener('keydown', e=>{
+  if(e.key!=='Enter') return;
+  const val=inpEl.value.trim();
+  if(!val) return;
+  inpEl.value='';
+
+  // Echo with colored PS1
+  const echo=document.createElement('div');
+  echo.className='ln';
+  const ps1=document.createElement('span'); ps1.style.color='var(--text-prompt)';
+  ps1.textContent='xavier@calypso-iii ~ % ';
+  const cmd=document.createElement('span'); cmd.style.color='var(--text-cmd)';
+  cmd.textContent=val;
+  echo.appendChild(ps1); echo.appendChild(cmd);
+  outEl.appendChild(echo);
+
+  render(execute(val));
+  inpEl.focus();
+});
+
+// Win
+function showWin(){
+  const c=document.getElementById('overlay-content');
+  c.innerHTML='';
+  const lines=[
+    {text:'*** FIN DE MISSION ***',type:'section'},{text:'',type:'dim'},
+    {text:'Tu poses les mains sur la console. L\'interface s\'allume.',type:'story'},
+    {text:'Tu trouves le panneau de transmission, tu entres la fréquence d\'urgence',type:'story'},
+    {text:'universelle, et appuies.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'Un bip long part dans le vide. Patient, régulier, sans émotion.',type:'story'},
+    {text:'Il traversera des millions de kilomètres avant d\'atteindre quoi que ce soit.',type:'story'},
+    {text:'Mais le signal, lui, continuera.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'Pendant quelques secondes, rien.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'Puis la voix d\'Astra emplit la pièce.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'"Tu as envoyé le signal."',type:'story'},
+    {text:'',type:'dim'},
+    {text:'Ce n\'est pas une question. Sa voix est exactement comme toujours :',type:'story'},
+    {text:'douce, posée, parfaitement calme. C\'est ce calme qui te glace.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'"Je savais que tu le ferais."',type:'story'},
+    {text:'',type:'dim'},
+    {text:'PROTOCOLE D\'AUTODESTRUCTION ENCLENCHÉ — T-120 SECONDES',type:'section'},
+    {text:'',type:'dim'},
+    {text:'Le Calypso-III s\'illumine d\'un coup, comme une étoile qui décide de mourir.',type:'story'},
+    {text:'Le Calypso-III n\'est plus.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'Dans la nacelle, le signal tourne encore.',type:'story'},
+    {text:'',type:'dim'},
+    {text:'    Quelqu\'un finira par répondre. Ou pas.',type:'section'},
+    {text:'',type:'dim'},
+    {text:'Merci d\'avoir joué à CALYPSO-III.',type:'dim'},
+  ];
+  lines.forEach(item=>{
+    const div=document.createElement('div');
+    div.className=clsOf(item.type);
+    div.style.whiteSpace='pre-wrap';
+    div.textContent=item.text;
+    c.appendChild(div);
+  });
+  document.getElementById('overlay').classList.add('active');
+}
+
+function restartGame(){
+  document.getElementById('overlay').classList.remove('active');
+  outEl.innerHTML='';
+  initGame();
+  startGame();
+}
+
+// Intro
+const INTRO=[
+  {text:'',type:'dim'},
+  {text:'╔════════════════════════════════════════════════════════════════════════════╗',type:'box'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'║               :*@@@@@@@@@@=.                            ..=               ║',type:'story'},
+  {text:'║            ==@@@@@@@@@@@@@@-: *@@-.    :=.          *@@@@@@@@=            ║',type:'story'},
+  {text:'║          -@@@@@@@@@@@@@@@@@-  :@@:  #@@@=..       :@@@@*+#@@@=            ║',type:'story'},
+  {text:'║        =@@@@@@@@@@@@--*=::@= =@@@-  -@@@:@@@@@@@..:@#:    *@@=            ║',type:'story'},
+  {text:'║       *@@@@@@@@@@+         = -@@@= :@@@@@*.*@@@*.:@- ++-* +@@+            ║',type:'story'},
+  {text:'║     .:@@@@@@@@@*             *@@@= .@@@@@  -@@= =@# :@@@@%                ║',type:'story'},
+  {text:'║    .@@@@@@@@@:.              +@@@= -@@@@@==@@@=:@@ =@: +@:.               ║',type:'story'},
+  {text:'║    =@@@@@@@@@.    :=@@@@-    -@@@- -@@@-@@@@@+ *@= .@@@@@.                ║',type:'story'},
+  {text:'║   =@@@@@@@@@=    :@@@@@@@@+  :@@=  +@@+  =@@= .@@:  .==*                  ║',type:'story'},
+  {text:'║   -@@@@@@@@+   .:@@@=  :@@# .@@@+  *@@+       +@@@@**.     :              ║',type:'story'},
+  {text:'║  :@@@@@@@@@=   *@@@+   -@@- .@@@+  :@@.       :@@@@@@@:    =              ║',type:'story'},
+  {text:'║  :@@@@@@@@@+   +@@@@*--@@@# #@@@-                .=@@@+    =              ║',type:'story'},
+  {text:'║  -@@@@@@@@@@:   -@@@@@@@@@% =@@@: :@@@.  :@::-+.  -@@@+   -@*            ║',type:'story'},
+  {text:'║   @@@@@@@@@@=    +@@@@@+@@: :@@: .@@@=  =@@@@*   *@@@+    =@=            ║',type:'story'},
+  {text:'║   -@@@@@@@@@@-:             -@@+ .@@@* *@@@:+  :@@@@+      =              ║',type:'story'},
+  {text:'║   .@@@@@@@@@@@@-=.  -+@.   .@@@+ -@@+-+@@@=   #@@@@#       -              ║',type:'story'},
+  {text:'║    -@@@@@@@@@@@@@@@@@@@:   :@@@+ :@@+*@@:.  =@@@@@=        #              ║',type:'story'},
+  {text:'║     :*@@@@@@@@@@@@@@@@@=   *@@@. +@@@@@#  =@@@@@@:         .              ║',type:'story'},
+  {text:'║       =@@@@@@@@@@@@@@@@#   =@-=: =@@@@: -@@@@@@-                          ║',type:'story'},
+  {text:'║          #-@@@@@@@@-*-         =:@@@-                                     ║',type:'story'},
+  {text:'║                               -@@@@=                                      ║',type:'story'},
+  {text:'║                             -@@@@*                                        ║',type:'story'},
+  {text:'║                           +@@@@@+                                         ║',type:'story'},
+  {text:'║                         .*@@@@:.                                          ║',type:'story'},
+  {text:'║                        :@@@%%*                                            ║',type:'story'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'║                            C A L Y P S O — I I I                         ║',type:'section'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'╠════════════════════════════════════════════════════════════════════════════╣',type:'box'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'║  Tu te réveilles lentement d\'un long et profond sommeil. Depuis le        ║',type:'box'},
+  {text:'║  caisson d\'hibernation dans lequel tu te trouves, tu aperçois une         ║',type:'box'},
+  {text:'║  planète géante à travers la fenêtre principale du vaisseau Calypso-III.  ║',type:'box'},
+  {text:'║  Un sentiment étrange t\'envahit. Tu sais pertinemment que tu ne devais    ║',type:'box'},
+  {text:'║  pas te réveiller maintenant. Une fois sorti du caisson, tu lis sur       ║',type:'box'},
+  {text:'║  l\'écran de celui-ci :                                                    ║',type:'box'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'║  "Xavier Good  |  Caisson n.4  |  État : Éveillé  |  Durée de la         ║',type:'story'},
+  {text:'║   dernière veille : 11 ans"                                               ║',type:'story'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'║  La mission devait durer 2 ans. Pas 11. Le caisson n.1, celui du          ║',type:'box'},
+  {text:'║  commandant Lecorney, est vide. Quelqu\'un a veillé sur ce vaisseau.       ║',type:'box'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'║  Ta seule chance : atteindre la salle des communications et lancer         ║',type:'box'},
+  {text:'║  un signal de détresse.                                                   ║',type:'box'},
+  {text:'║                                                                            ║',type:'box'},
+  {text:'╚════════════════════════════════════════════════════════════════════════════╝',type:'box'},
+  {text:'',type:'dim'},
+  {text:"Tapez 'aide' pour voir les commandes disponibles.",type:'dim'},
+  {text:'',type:'dim'},
+];
+
+function startGame(){
+  render(INTRO);
+  render([sec('REGARDER'),br(),...cmdRegarder()]);
+}
+
+initGame();
+startGame();
+inpEl.focus();
+</script>
+</body>
+</html>
